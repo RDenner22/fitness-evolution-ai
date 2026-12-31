@@ -61,7 +61,7 @@
       ${card('Exportar', `<ul class="menu"><li><button data-a="pdf">${icon('file')}<span>Relatório em PDF</span></button></li>${Object.entries(EXP).map(([k, [t]]) => `<li><button data-a="csv" data-v="${k}">${icon('file')}<span>${t}</span><em>CSV</em></button></li>`).join('')}</ul>`)}
       ${card('Seus registros', `<ul class="menu"><li><button data-a="go" data-v="historico"><span>Ver e editar no histórico</span>${icon('next', 18)}</button></li><li><button data-a="myFoods"><span>Meus alimentos</span>${icon('next', 18)}</button></li><li><button class="danger" data-a="wipe"><span>Apagar todos os dados</span></button></li></ul>`)}
       <p class="mut">Boneco adaptado do atlas <a class="lnk" href="https://www.z-anatomy.com" target="_blank" rel="noopener">Z-Anatomy</a>, derivado do BodyParts3D, com imagens sob licença <a class="lnk" href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Foram feitas mudanças de proporção, luz e cor.</p>
-      <p class="mut">A leitura de PDF usa a biblioteca PDF.js, da Mozilla, sob licença Apache 2.0.</p>`;
+      <p class="mut">A leitura de PDF usa a biblioteca PDF.js, da Mozilla, sob licença Apache 2.0. A leitura de imagem usa o Tesseract, também Apache 2.0.</p>`;
   };
   forms.me = (v) => { const w = U.optNum(v.startWeight, 'o peso inicial', 25, 400, 'startWeight'); S.saveSettings({ name: v.name.trim(), startWeight: w }); U.toast('Dados salvos'); };
   inputs.theme = (v) => { S.saveSettings({ theme: v }); FE.theme(); }; inputs.awake = (_, el) => S.saveSettings({ awake: el.checked }); inputs.sound = (_, el) => S.saveSettings({ sound: el.checked });

@@ -19,6 +19,7 @@ O cadastro é por convite. O app já vem com um treino completo de quatro dias, 
 
 - `js/nuvem.js`: login, sincronização, fotos e convites.
 - `js/store.js`: registros na memória, no aparelho e na fila de envio.
+- `js/pdfplan.js` e `js/ocr.js`: leitura de treino em PDF, foto ou print, feita no aparelho da pessoa.
 - `supabase/migrations`: tabelas, permissões e regras de acesso.
 - `supabase/functions/conta`: código da função.
 
@@ -38,6 +39,6 @@ Uma mudança na branch `main` atualiza o site em alguns minutos. Ao mudar qualqu
 - Manequim 3D: gerado a partir da base do MakeHuman (CC0).
 - Valores nutricionais: Tabela Brasileira de Composição de Alimentos (TACO, Unicamp).
 - Fontes Barlow e Barlow Condensed (SIL Open Font License).
-- Bibliotecas: supabase-js e jsPDF (MIT) e PDF.js (Apache 2.0), com as licenças em `lib`.
+- Bibliotecas: supabase-js e jsPDF (MIT) e PDF.js e Tesseract.js (Apache 2.0), com as licenças em `lib`.
 
 O app não substitui avaliação médica nem de um profissional de educação física.
