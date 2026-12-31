@@ -18,7 +18,7 @@
   };
   FE.exporter = { csv: (k) => { const [h, r] = EXP[k][1](); return csv(h, r); }, EXP };
   act.csv = async (k) => { const [t, f] = EXP[k], [h, r] = f(); if (!r.length) return U.toast(`Ainda não há registros de ${t.toLowerCase()}`); if (await saveFile(`fitness-${k}-${C.today()}.csv`, csv(h, r), 'text/csv;charset=utf-8')) U.toast('Arquivo pronto'); };
-  act.backup = async () => { const n = S.exportJSON().records.length; if (await saveFile(`fitness-evolution-backup-${C.today()}.json`, JSON.stringify(S.exportJSON()), 'application/json')) { S.saveSettings({ lastBackup: C.today() }); U.toast(`Backup com ${fmt.pl(n, 'registro', 'registros')}`); } };
+  act.backup = async () => { const n = S.exportJSON().records.length; if (await saveFile(`fitness-evolution-backup-${C.today()}.json`, JSON.stringify(S.exportJSON(true)), 'application/json')) { S.saveSettings({ lastBackup: C.today() }); U.toast(`Backup com ${fmt.pl(n, 'registro', 'registros')}`); } };
 
   /* ---------- relatório em PDF ---------- */
   const loadPDF = () => (window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/jspdf.umd.min.js'; s.onload = ok; s.onerror = () => no(new Error('Não consegui carregar o gerador de PDF.')); document.head.append(s); }));

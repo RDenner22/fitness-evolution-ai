@@ -99,7 +99,7 @@
   const habits = () => withDefaults('habit', FE.DEFAULT_HABITS).map((h) => (h.id === 'habit-doce' && h.name === 'Sem doce' ? { ...h, name: 'Sem açúcar' } : h)); // nome antigo da meta
 
   /* ---------- backup ---------- */
-  const exportJSON = () => ({ app: 'fitness-evolution-ai', version: 1, exportedAt: new Date().toISOString(), records: [...[...FE.DEFAULT_PLANS, ...FE.DEFAULT_HABITS].filter((d) => !recs.has(d.id)), ...recs.values()].filter((r) => !r.deleted && !PRIV.includes(r.type)) }); // leva também os treinos e metas que nunca foram editados
+  const exportJSON = (full) => ({ app: 'fitness-evolution-ai', version: 1, exportedAt: new Date().toISOString(), records: [...(full ? [...FE.DEFAULT_PLANS, ...FE.DEFAULT_HABITS] : []).filter((d) => !recs.has(d.id)), ...recs.values()].filter((r) => !r.deleted && !PRIV.includes(r.type)) }); // leva também os treinos e metas que nunca foram editados
   const DATE = /^\d{4}-\d{2}-\d{2}$/;
   const okId = (s) => typeof s === 'string' && /^[\w-]{1,80}$/.test(s);
   const validRec = (r) => {
@@ -128,7 +128,7 @@
     const write = (r) => { const old = recs.get(r.id); if (old && docOf(old) !== docOf(r)) queue(docOf(old), { id: r.id, type: old.type, date: old.date, deleted: true, updatedAt: r.updatedAt - 1 }); recs.set(r.id, r); queue(docOf(r), r); n++; };
     const ids = new Set(list.map((r) => r.id));
     if (mode === 'replace') { before.forEach((r) => { if (!ids.has(r.id) && !r.deleted && !PRIV.includes(r.type)) write({ id: r.id, type: r.type, date: r.date, deleted: true, updatedAt: now }); }); list.forEach((r) => write({ ...r, updatedAt: now })); }
-    else list.forEach((r) => { const old = recs.get(r.id); if (!old || (r.updatedAt || 0) > (old.updatedAt || 0)) write({ ...r, updatedAt: r.updatedAt || now }); });
+    else list.forEach((r) => { const old = recs.get(r.id), d = !old && !r.updatedAt && [...FE.DEFAULT_PLANS, ...FE.DEFAULT_HABITS].find((x) => x.id === r.id); if (d && JSON.stringify(d) === JSON.stringify(r)) return; /* igual ao que o app já traz */ if (!old || (r.updatedAt || 0) > (old.updatedAt || 0)) write({ ...r, updatedAt: r.updatedAt || now }); });
     saveOutbox(); emit('local'); flush();
     const undo = () => { const t = Date.now() + 1; const m = new Map(before.map((r) => [r.id, r])); [...recs.keys()].forEach((id) => { if (!had.has(id)) { const r = recs.get(id); write({ id, type: r.type, date: r.date, deleted: true, updatedAt: t }); } }); m.forEach((r) => { if (recs.get(r.id).updatedAt !== r.updatedAt) write({ ...r, updatedAt: t }); }); saveOutbox(); emit('local'); flush(); };
     return { n, undo };
