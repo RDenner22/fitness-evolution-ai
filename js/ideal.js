@@ -1,0 +1,41 @@
+/* Medidas de referência por objetivo, em proporção à altura. Só a relação cintura/altura é referência de saúde (NICE NG246);
+   as demais são referências estéticas aproximadas para homem adulto. */
+(() => {
+  const FE = window.FE, C = FE.calc, S = FE.store, U = FE.ui, { icon, fmt, esc, nf, act } = U;
+  const OBJ = { massa: ['Mais massa', 'Crescer sem deixar a cintura subir junto.'], def: ['Barriga definida', 'Cintura menor, mantendo braço, peito e coxa.'], menos: ['Emagrecer', 'Baixar cintura e abdômen sem perder músculo.'] };
+  const R = {
+    massa: { peito: [0.6, 0.65], bracoE: [0.21, 0.235], coxaE: [0.33, 0.365], cintura: [0.45, 0.49], abdomen: [0.47, 0.51], quadril: [0.54, 0.58] },
+    def: { peito: [0.57, 0.62], bracoE: [0.195, 0.22], coxaE: [0.31, 0.34], cintura: [0.43, 0.47], abdomen: [0.45, 0.49], quadril: [0.52, 0.56] },
+    menos: { cintura: [0.45, 0.49], abdomen: [0.47, 0.51], quadril: [0.52, 0.57] },
+  };
+  const ORDER = ['cintura', 'abdomen', 'peito', 'bracoE', 'bracoD', 'coxaE', 'coxaD', 'quadril'], CORE = ['cintura', 'abdomen', 'quadril'], STEP = { peito: 2, cintura: 2, abdomen: 2, quadril: 2 };
+  const pf = () => S.settings().profile || {}, obj = () => (S.settings().coach || {}).obj || null, kg = () => FE.body.curKg();
+  const range = (k, o = obj()) => { const a = pf().alt, r = o && (pf().idade || 99) >= 18 && a && R[o][k.replace('D', 'E')]; return r ? r.map((x) => Math.round(x * a)) : null; };
+  const last = (k) => { const l = S.all('measure').filter((m) => C.isNum(m[k])); return l.length ? l[l.length - 1] : null; };
+  const okVal = (k, v) => { const a = pf().alt; return !a || !FE.shape.factors({ [k]: v }, a).bad.length; };
+  /* situação de cada medida em relação à faixa */
+  const stat = (k) => { const m = last(k), r = range(k); if (!m) return { r, s: 'none', t: 'Sem medida' }; const v = m[k]; if (!okVal(k, v)) return { r, v, id: m.id, s: 'bad', t: 'Confira o valor' }; if (!r) return { v, s: 'keep', t: 'Manter' }; const [a, b] = r; if (v >= a && v <= b) return { r, v, s: 'ok', t: 'Na faixa' }; const up = v < a, d = up ? a - v : v - b; if (up && CORE.includes(k)) return { r, v, s: 'keep', t: 'Abaixo da faixa' }; if (!up && !CORE.includes(k)) return { r, v, s: 'keep', t: 'Acima da faixa' }; const st = Math.min(d, STEP[k] || 1); return { r, v, s: 'go', up, d, next: up ? v + st : v - st, t: `${up ? 'Faltam' : 'Reduzir'} ${nf(d, 1)} cm` }; };
+  const sel = () => `<div class="obj" role="group" aria-label="Objetivo do corpo">${Object.entries(OBJ).map(([k, [t]]) => `<button data-a="setObj" data-v="${k}" aria-pressed="${obj() === k}">${t}</button>`).join('')}</div>`;
+  act.setObj = (k) => { const c = S.settings().coach || {}; S.saveSettings({ coach: { ...c, obj: c.obj === k ? null : k } }); FE.render(); };
+  const line = (ic, c, t, d, a, v) => `<li><button data-a="${a}" data-v="${v}"><i class="dot" style="--c:var(--${c})">${icon(ic, 18)}</i><span><b>${t}</b><small>${esc(d)}</small></span></button></li>`;
+  /* o objetivo conversa com as metas que já existem */
+  const links = () => { const o = obj(), g = S.goal('weight'), w = kg(), a = pf().alt, l = [], waist = last('cintura'), big = waist && okVal('cintura', waist.cintura) && waist.cintura / a >= 0.5;
+    if (o === 'massa') l.push(['scale', 'red', 'Peso', g != null && w != null && g < w ? `Sua meta é baixar para ${fmt.kg(g, 1)}, e isso é emagrecer. ${big ? 'Faz sentido: primeiro reduza a cintura, depois troque para Mais massa.' : 'Para crescer, reveja essa meta.'}` : big ? 'Sua cintura passa da metade da altura. Vale começar por Emagrecer e depois buscar massa.' : g != null ? 'Suba devagar e acompanhe a cintura. Se ela crescer mais que braço e coxa, segure.' : 'Defina uma meta de peso para acompanhar junto com a cintura.', 'editGoal', 'weight']);
+    else if (w != null && w / (a / 100) ** 2 < 18.5) l.push(['scale', 'red', 'Peso', 'Seu peso já está abaixo da faixa saudável para a altura. Não reduza mais e converse com um médico ou nutricionista.', 'editGoal', 'weight']);
+    else if (g != null && g / (a / 100) ** 2 < 18.5) l.push(['scale', 'red', 'Peso', `Sua meta de ${fmt.kg(g, 1)} fica abaixo da faixa saudável para a altura. Reveja o número com um profissional.`, 'editGoal', 'weight']);
+    else l.push(['scale', 'red', 'Peso', g == null ? 'Defina uma meta de peso para o plano dividir em etapas.' : w != null && g < w ? `Sua meta de ${fmt.kg(g, 1)} combina com esse objetivo.` : `Sua meta de ${fmt.kg(g, 1)} não reduz o peso atual. Reveja se quer baixar a cintura.`, g == null || (w != null && g >= w) ? 'editGoal' : 'goalPlan', 'weight']);
+    l.push(['gym', 'red', 'Treinos', o === 'massa' ? 'Treine cada músculo cerca de 2 vezes por semana e suba a carga aos poucos.' : 'Mantenha a carga. É ela que ajuda a segurar o músculo enquanto você emagrece.', 'goalPlan', 'workouts']);
+    if (o !== 'massa') l.push(['run', 'amber', 'Cardio', S.goal('cardio') == null ? 'Defina uma meta de minutos por semana.' : `Meta atual: ${nf(S.goal('cardio'))} min por semana. A OMS indica de 150 a 300 min, subindo aos poucos.`, 'goalPlan', 'cardio']);
+    if (w != null) l.push(['food', 'violet', 'Proteína', pf().saude === 'sim' ? 'Como você marcou uma condição de saúde, combine a quantidade com seu médico ou nutricionista.' : `Referência para quem treina: de ${nf(Math.round((w * 1.4) / 5) * 5)} a ${nf(Math.round((w * 2) / 5) * 5)} g por dia.`, 'go', 'alimentacao']);
+    return `<ul>${l.map((x) => line(...x)).join('')}</ul>`; };
+  const card = () => { const a = pf().alt, o = obj(); if (!a) return ''; if ((pf().idade || 99) < 18) return ''; const st = o ? ORDER.map((k) => [k, stat(k)]) : [], w = st.filter(([, x]) => x.r), ok = w.filter(([, x]) => x.s === 'ok').length, go = st.filter(([, x]) => x.s === 'go'), first = go[0];
+    return `<section class="card tdy ideal"><h2>Objetivo do corpo</h2>${sel()}${o ? `<p>${OBJ[o][1]}</p><div class="wgb"><div><b>${ok} de ${w.length}</b><span>medidas na faixa para ${nf(a / 100, 2)} m</span></div><div class="bar"><i style="width:${(ok / w.length) * 100}%"></i></div>${first ? `<p>Próximo passo: ${FE.MEASURES[first[0]].toLowerCase()} de ${nf(first[1].v, 1)} para ${nf(first[1].next, 1)} cm.</p>` : ''}</div>
+      <table class="idt"><thead><tr><th>Medida</th><th>Você</th><th>Referência</th></tr></thead><tbody>${st.map(([k, x]) => `<tr class="i-${x.s}"><th scope="row">${FE.MEASURES[k]}<small>${x.t}</small></th><td>${x.v != null ? nf(x.v, 1) : '–'}</td><td>${x.r ? `${x.r[0]} a ${x.r[1]}` : 'manter'}</td></tr>`).join('')}</tbody></table>
+      ${st.some(([, x]) => x.s === 'none' || x.s === 'bad') ? `<button class="btn ghost wide" data-a="newMeasure">${icon('plus', 20)} Registrar medidas</button>` : ''}
+      <h3>O que muda nas suas metas</h3>${links()}
+      <details class="why"><summary>De onde vêm essas medidas</summary><p>Cintura menor que metade da altura é referência de saúde do NICE, do Reino Unido. Para você, menos de ${nf(a / 2, 1)} cm.</p><p>As outras são faixas estéticas aproximadas para homem adulto, em proporção à altura. Genética, ossos e postura mudam o resultado, então use como direção, não como nota.</p>${o === 'def' ? '<p>Abdômen aparente depende mais de gordura corporal baixa do que da fita. Estar na faixa ajuda, mas não garante.</p>' : ''}</details>` : '<p class="mut">Escolha um objetivo para ver as medidas de referência para a sua altura e como elas se ligam às suas metas.</p>'}</section>`; };
+  /* observação curta embaixo do boneco, para a área escolhida */
+  const note = (k) => { const a = pf().alt; if (!a || (pf().idade || 99) < 18) return ''; const o = obj(); if (!o) return `<button class="hint b" data-a="go" data-v="evolucao-metas">${icon('next', 18)}<span>Escolha um objetivo em Metas para ver a medida de referência de cada área.</span></button>`; const x = stat(k); return `<button class="hint b" data-a="go" data-v="evolucao-metas">${icon('next', 18)}<span><b>${FE.MEASURES[k]}, ${OBJ[o][0].toLowerCase()}:</b> ${x.r ? `referência de ${x.r[0]} a ${x.r[1]} cm` : 'manter a medida atual'}. ${x.s === 'go' ? `Próximo passo: ${nf(x.next, 1)} cm` : x.t}.</span></button>`; };
+  const target = (k) => { const x = stat(k); return x.s === 'go' ? { v: x.up ? x.r[0] : x.r[1], name: 'Referência' } : null; };
+  FE.ideal = { card, note, target, range, stat };
+})();
